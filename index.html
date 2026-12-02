@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routty – uitnodiging</title>
+<meta property="og:title" content="Speel mee in het Routty-stadsspel">
+<meta property="og:description" content="Je bent uitgenodigd in een groep. Tik om mee te doen.">
+<style>
+  :root { --accent: #d84315; --dark: #3e2723; --bg: #fff4ee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  main { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 28px 22px;
+         box-shadow: 0 6px 24px rgba(0,0,0,.12); border-top: 8px solid var(--accent); text-align: center; }
+  .icon { font-size: 56px; }
+  h1 { margin: 6px 0 4px; font-size: 26px; color: var(--dark); }
+  p { line-height: 1.45; margin: 8px 0; }
+  .code { font-size: 32px; font-weight: 800; letter-spacing: 6px; color: var(--accent); margin: 10px 0 18px; }
+  a.btn { display: block; text-decoration: none; border-radius: 14px; padding: 15px; font-weight: 700; font-size: 17px; margin: 10px 0; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+  .small { font-size: 13px; color: #666; }
+  ol { text-align: left; font-size: 14px; color: #444; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="icon">🏙️</div>
+  <h1>Routty-stadsspel</h1>
+  <p>Je bent uitgenodigd om mee te spelen in een groep.</p>
+  <div class="code" id="code">······</div>
+
+  <a class="btn primary" id="open" href="#">Open in Routty</a>
+  <a class="btn secondary" id="install" href="#">Ik heb de app nog niet</a>
+
+  <div id="steps" hidden>
+    <ol>
+      <li>Tik op <b>Install</b> en installeer de app. Waarschuwt je telefoon dat de app onbekend is, kies dan <b>Toch installeren</b>.</li>
+      <li>Kom daarna terug naar deze pagina en tik op <b>Open in Routty</b>.</li>
+    </ol>
+  </div>
+  <p class="small">Routty werkt voorlopig alleen op Android.</p>
+</main>
+<script>
+  // De installatielink (APK) wordt bijgewerkt bij een nieuwe app-versie.
+  var APK = 'https://expo.dev/accounts/edwigs-team/projects/routepunten/builds/95eefc35-26a9-43f9-be48-c76731e9e5c5';
+  var m = location.search.match(/[?&]c=([A-Za-z0-9]{6})/);
+  var code = m ? m[1].toUpperCase() : null;
+  var open = document.getElementById('open');
+  var install = document.getElementById('install');
+  install.href = APK;
+  install.addEventListener('click', function () { document.getElementById('steps').hidden = false; });
+  if (!code) {
+    document.getElementById('code').textContent = '?';
+    open.style.display = 'none';
+  } else {
+    document.getElementById('code').textContent = code;
+    var deep = 'routty://groep/' + code;
+    var intent = 'intent://groep/' + code + '#Intent;scheme=routty;package=be.routepunten.app;S.browser_fallback_url=' +
+      encodeURIComponent(APK) + ';end';
+    open.href = /Android/i.test(navigator.userAgent) ? intent : deep;
+  }
+</script>
+</body>
+</html>
