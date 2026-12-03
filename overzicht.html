@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Routty – mijn overzicht</title>
+<style>
+  :root { --accent: #2e7d32; --dark: #1b5e20; --bg: #eef6ea; --muted: #666; --stad: #d84315; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222; }
+  header { background: var(--dark); color: #fff; padding: 18px 16px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  main { padding: 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin: 0 0 14px; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 10px; font-size: 18px; color: var(--dark); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tile { border-radius: 14px; padding: 12px; background: #f6faf3; border-top: 4px solid var(--accent); }
+  .tile .big { font-size: 24px; font-weight: 800; }
+  .tile .lbl { font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 7px 4px; text-align: left; border-bottom: 1px solid #eee; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.ik td { background: #eaf5e4; font-weight: 700; }
+  input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 12px; margin: 6px 0; }
+  button { border: 0; border-radius: 12px; padding: 13px 16px; font-size: 16px; font-weight: 700; cursor: pointer;
+           background: var(--accent); color: #fff; }
+  button.sec { background: #fff; color: var(--accent); border: 2px solid var(--accent); padding: 8px 12px; font-size: 14px; }
+  select { padding: 8px; font-size: 15px; border-radius: 10px; border: 1px solid #ccc; }
+  .fout { color: #b71c1c; }
+  .rij { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🗺️ Routty · mijn overzicht</h1><span id="wie"></span></div></header>
+<main class="wrap">
+  <section class="card" id="login" hidden>
+    <h2>Inloggen</h2>
+    <p class="muted">Log in met het e-mailadres en wachtwoord van je Routty-account (in de app: Overzicht → Account).
+      Hier zie je je spel, zonder kaart of tracking.</p>
+    <form id="form">
+      <input id="email" type="email" placeholder="E-mailadres" autocomplete="email" required>
+      <input id="ww" type="password" placeholder="Wachtwoord" autocomplete="current-password" required>
+      <button type="submit">Inloggen</button>
+      <p class="fout" id="loginFout"></p>
+    </form>
+  </section>
+
+  <div id="inhoud" hidden>
+    <section class="card">
+      <div class="rij"><h2>Je credits</h2><button class="sec" id="uit">Afmelden</button></div>
+      <div class="grid" id="tegels"></div>
+      <p class="muted">Credits die op de server staan (de app telt soms al iets meer dat nog verstuurd moet worden).</p>
+    </section>
+
+    <section class="card">
+      <div class="rij"><h2>Ranglijst</h2><select id="lijstMode"></select></div>
+      <table><thead><tr><th>#</th><th>Speler</th><th class="num">Credits</th></tr></thead><tbody id="lijst"></tbody></table>
+    </section>
+
+    <section class="card" id="groepKaart" hidden>
+      <h2 id="groepNaam">Je groep</h2>
+      <div class="rij"><span class="muted">Stadsspel, enkel binnen je groep</span><select id="groepMode"></select></div>
+      <table><thead><tr><th>#</th><th>Speler</th><th>Team</th><th class="num">Credits</th></tr></thead><tbody id="groepLijst"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Je claims</h2>
+      <div class="grid" id="claims"></div>
+      <p class="muted" id="claimsVerval"></p>
+    </section>
+
+    <section class="card">
+      <h2>Je laatste routes</h2>
+      <table><thead><tr><th>Datum</th><th>Spel</th><th class="num">Afstand</th><th class="num">Credits</th></tr></thead><tbody id="routes"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  // Dezelfde openbare sleutel als in de app: de database laat enkel zien wat jij mag zien.
+  var URL_ = 'https://haagcdpvtecquawsfzjg.supabase.co';
+  var SLEUTEL = 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k';
+  var sb = supabase.createClient(URL_, SLEUTEL);
+
+  var MODES = [
+    ['foot', '🚶 Te voet'], ['bike', '🚲 Fiets'], ['car', '🚗 Auto'], ['train', '🚆 Trein'], ['plane', '✈️ Vliegtuig'],
+    ['village', '🏙️ Stad te voet'], ['villagebike', '🏙️ Stad fiets']
+  ];
+  var NAAM = Object.fromEntries(MODES);
+  var ROUTTY = MODES.slice(0, 5);
+  var STAD = MODES.slice(5);
+  var $ = function (id) { return document.getElementById(id); };
+  var getal = function (n) { return Math.round(Number(n) || 0).toLocaleString('nl-BE'); };
+  // alles als tekst in de pagina zetten (namen komen van spelers: nooit als HTML)
+  function el(tag, tekst, cls) { var e = document.createElement(tag); if (tekst != null) e.textContent = tekst; if (cls) e.className = cls; return e; }
+  function rij(cellen, cls) {
+    var tr = el('tr', null, cls || '');
+    cellen.forEach(function (c) { var td = el('td', c[0], c[1] || ''); tr.appendChild(td); });
+    return tr;
+  }
+  var mij = null;
+
+  function opties(select, lijst) {
+    select.innerHTML = '';
+    lijst.forEach(function (m) { var o = el('option', m[1]); o.value = m[0]; select.appendChild(o); });
+  }
+
+  async function ranglijst() {
+    var mode = $('lijstMode').value;
+    var tb = $('lijst'); tb.innerHTML = '';
+    var top = await sb.from('leaderboard').select('user_id, display_name, points').eq('mode', mode).order('points', { ascending: false }).limit(mode === 'train' || mode === 'plane' ? 3 : 10);
+    (top.data || []).forEach(function (r, i) {
+      tb.appendChild(rij([[String(i + 1)], [r.display_name + (r.user_id === mij ? ' (jij)' : '')], [getal(r.points), 'num']], r.user_id === mij ? 'ik' : ''));
+    });
+    if (!(top.data || []).length) tb.appendChild(rij([[''], ['Nog niemand op de ranglijst.'], ['']]));
+  }
+
+  async function groepslijst() {
+    var mode = $('groepMode').value;
+    var tb = $('groepLijst'); tb.innerHTML = '';
+    var r = await sb.from('group_leaderboard').select('user_id, display_name, team, points').eq('mode', mode).order('points', { ascending: false }).limit(50);
+    (r.data || []).forEach(function (x, i) {
+      tb.appendChild(rij([[String(i + 1)], [x.display_name + (x.user_id === mij ? ' (jij)' : '')], [x.team || ''], [getal(x.points), 'num']], x.user_id === mij ? 'ik' : ''));
+    });
+    if (!(r.data || []).length) tb.appendChild(rij([[''], ['Nog geen routes in je groep.'], [''], ['']]));
+  }
+
+  async function laad() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s || !s.user || s.user.is_anonymous) { $('login').hidden = false; $('inhoud').hidden = true; $('wie').textContent = ''; return; }
+    mij = s.user.id;
+    $('login').hidden = true; $('inhoud').hidden = false;
+    var prof = await sb.from('profiles').select('display_name').eq('id', mij).maybeSingle();
+    $('wie').textContent = (prof.data && prof.data.display_name) || s.user.email;
+
+    // credits per spel (openbaar Routty)
+    var sc = await sb.from('scores').select('mode, points, connections').eq('user_id', mij);
+    var tegels = $('tegels'); tegels.innerHTML = '';
+    var perMode = {}; (sc.data || []).forEach(function (x) { perMode[x.mode] = x; });
+    ROUTTY.forEach(function (m) {
+      var x = perMode[m[0]]; var t = el('div', null, 'tile');
+      t.appendChild(el('div', getal(x ? x.points : 0), 'big'));
+      t.appendChild(el('div', m[1] + (x ? ' · ' + getal(x.connections) + ' verbindingen' : ''), 'lbl'));
+      tegels.appendChild(t);
+    });
+
+    // groep
+    var g = await sb.from('groups').select('id, name').maybeSingle();
+    if (g.data) {
+      $('groepKaart').hidden = false;
+      $('groepNaam').textContent = '👥 ' + g.data.name;
+      await groepslijst();
+    }
+
+    // claims (nog geldig)
+    var nu = new Date().toISOString();
+    var cl = await sb.from('claims').select('mode, scope, expires_at').eq('user_id', mij).gt('expires_at', nu).order('expires_at').limit(1000);
+    var tel = {}; (cl.data || []).forEach(function (c) { var k = c.scope === '00000000-0000-0000-0000-000000000000' ? c.mode : c.mode + '|groep'; tel[k] = (tel[k] || 0) + 1; });
+    var ct = $('claims'); ct.innerHTML = '';
+    var keys = Object.keys(tel);
+    if (!keys.length) ct.appendChild(el('div', 'Nog geen claims.', 'muted'));
+    keys.forEach(function (k) {
+      var d = k.split('|'); var t = el('div', null, 'tile');
+      t.appendChild(el('div', getal(tel[k]), 'big'));
+      t.appendChild(el('div', (NAAM[d[0]] || d[0]) + (d[1] ? ' (groep)' : ''), 'lbl'));
+      ct.appendChild(t);
+    });
+    var eerst = (cl.data || [])[0];
+    $('claimsVerval').textContent = eerst
+      ? 'Je eerste claim vervalt op ' + new Date(eerst.expires_at).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }) + ', tenzij je die verbinding opnieuw aflegt.'
+      : '';
+
+    // laatste routes
+    var rt = await sb.from('rides').select('mode, started_at, distance_m, total_points, group_id').eq('user_id', mij).order('started_at', { ascending: false }).limit(30);
+    var tb = $('routes'); tb.innerHTML = '';
+    (rt.data || []).forEach(function (r) {
+      tb.appendChild(rij([
+        [new Date(r.started_at).toLocaleDateString('nl-BE')],
+        [(NAAM[r.mode] || r.mode) + (r.group_id ? ' (groep)' : '')],
+        [(r.distance_m / 1000).toFixed(1) + ' km', 'num'],
+        ['+' + getal(r.total_points), 'num']
+      ]));
+    });
+    if (!(rt.data || []).length) tb.appendChild(rij([['Nog geen routes online.'], [''], [''], ['']]));
+
+    await ranglijst();
+  }
+
+  opties($('lijstMode'), ROUTTY);
+  opties($('groepMode'), STAD);
+  $('lijstMode').onchange = ranglijst;
+  $('groepMode').onchange = groepslijst;
+  $('uit').onclick = async function () { await sb.auth.signOut(); laad(); };
+  $('form').onsubmit = async function (e) {
+    e.preventDefault();
+    $('loginFout').textContent = '';
+    var r = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('ww').value });
+    if (r.error) { $('loginFout').textContent = /invalid/i.test(r.error.message) ? 'E-mail of wachtwoord klopt niet.' : r.error.message; return; }
+    $('ww').value = '';
+    laad();
+  };
+  laad();
+</script>
+</body>
+</html>
