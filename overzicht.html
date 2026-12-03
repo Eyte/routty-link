@@ -48,6 +48,18 @@
       <button type="submit">Inloggen</button>
       <p class="fout" id="loginFout"></p>
     </form>
+    <p><a href="#" id="vergeten">Wachtwoord vergeten?</a></p>
+    <p class="muted" id="vergetenInfo"></p>
+  </section>
+
+  <section class="card" id="nieuw" hidden>
+    <h2>Nieuw wachtwoord</h2>
+    <p class="muted">Kies een nieuw wachtwoord van minstens 8 tekens. Het geldt ook in de app.</p>
+    <form id="nieuwForm">
+      <input id="nieuwWw" type="password" placeholder="Nieuw wachtwoord" autocomplete="new-password" minlength="8" required>
+      <button type="submit">Bewaren</button>
+      <p class="fout" id="nieuwFout"></p>
+    </form>
   </section>
 
   <div id="inhoud" hidden>
@@ -132,6 +144,7 @@
   }
 
   async function laad() {
+    if (!$('nieuw').hidden) return;
     var s = (await sb.auth.getSession()).data.session;
     if (!s || !s.user || s.user.is_anonymous) { $('login').hidden = false; $('inhoud').hidden = true; $('wie').textContent = ''; return; }
     mij = s.user.id;
@@ -197,6 +210,30 @@
   $('lijstMode').onchange = ranglijst;
   $('groepMode').onchange = groepslijst;
   $('uit').onclick = async function () { await sb.auth.signOut(); laad(); };
+  // wachtwoord vergeten: een mail met een link naar deze pagina
+  $('vergeten').onclick = async function (e) {
+    e.preventDefault();
+    var email = $('email').value.trim();
+    if (!/.+@.+\..+/.test(email)) { $('vergetenInfo').textContent = 'Vul eerst je e-mailadres in, hierboven.'; return; }
+    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: 'https://eyte.github.io/routty-link/overzicht.html' });
+    $('vergetenInfo').textContent = r.error
+      ? (/rate|many/i.test(r.error.message) ? 'Even te veel mails verstuurd. Probeer het binnen een uur opnieuw.' : r.error.message)
+      : 'Als ' + email + ' een account heeft, krijg je een mail. Open de link: je komt hier terug en kiest een nieuw wachtwoord.';
+  };
+  // terug via de link uit die mail: nieuw wachtwoord kiezen
+  sb.auth.onAuthStateChange(function (ev) {
+    if (ev === 'PASSWORD_RECOVERY') { $('nieuw').hidden = false; $('login').hidden = true; $('inhoud').hidden = true; }
+  });
+  $('nieuwForm').onsubmit = async function (e) {
+    e.preventDefault();
+    $('nieuwFout').textContent = '';
+    var r = await sb.auth.updateUser({ password: $('nieuwWw').value, data: { wachtwoord: true } });
+    if (r.error) { $('nieuwFout').textContent = r.error.message; return; }
+    $('nieuwWw').value = '';
+    $('nieuw').hidden = true;
+    history.replaceState(null, '', location.pathname);
+    laad();
+  };
   $('form').onsubmit = async function (e) {
     e.preventDefault();
     $('loginFout').textContent = '';
