@@ -23,6 +23,22 @@
   .small { font-size: 13px; color: #666; }
   ol { text-align: left; font-size: 14px; color: #444; padding-left: 20px; }
 </style>
+<script>
+  // Landt hier een bevestigingslink van een e-mailadres (gegevens na het #-teken)?
+  (function () {
+    var p = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (!p.get('access_token') && !p.get('error')) return;
+    history.replaceState(null, '', location.pathname);
+    document.addEventListener('DOMContentLoaded', function () {
+      var ok = !p.get('error');
+      document.querySelector('main').innerHTML =
+        '<div class="icon">' + (ok ? '✅' : '⚠️') + '</div>' +
+        '<h1>' + (ok ? 'E-mailadres bevestigd' : 'Deze link werkt niet meer') + '</h1>' +
+        '<p>' + (ok ? 'Ga terug naar Routty en tik bij Account op <b>Ik heb bevestigd</b>.'
+                    : 'De link is verlopen of al gebruikt. Vraag in Routty een nieuwe aan.') + '</p>';
+    });
+  })();
+</script>
 </head>
 <body>
 <main>

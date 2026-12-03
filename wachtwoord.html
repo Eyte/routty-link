@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Routty – nieuw wachtwoord</title>
+<style>
+  :root { --accent: #2e7d32; --dark: #1b5e20; --bg: #eef6ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  main { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 28px 22px;
+         box-shadow: 0 6px 24px rgba(0,0,0,.12); border-top: 8px solid var(--accent); text-align: center; }
+  .icon { font-size: 56px; }
+  h1 { margin: 6px 0 4px; font-size: 24px; color: var(--dark); }
+  p { line-height: 1.45; margin: 8px 0; }
+  a.btn { display: block; text-decoration: none; border-radius: 14px; padding: 15px; font-weight: 700; font-size: 17px;
+          margin: 14px 0 6px; background: var(--accent); color: #fff; }
+  .small { font-size: 13px; color: #666; }
+</style>
+</head>
+<body>
+<main>
+  <div class="icon">🔑</div>
+  <h1 id="titel">Nieuw wachtwoord</h1>
+  <p id="tekst">Tik op de knop: Routty opent en je kiest er een nieuw wachtwoord.</p>
+  <a class="btn" id="open" href="#">Open Routty</a>
+  <p class="small">Open deze link op de telefoon waarop Routty staat. De link werkt één keer en maar korte tijd.</p>
+</main>
+<script>
+  // De gegevens van de link staan na het #-teken: die komen nooit bij deze website terecht,
+  // ze gaan rechtstreeks door naar de app.
+  var h = location.hash.replace(/^#/, '');
+  var p = new URLSearchParams(h);
+  var open = document.getElementById('open');
+  if (p.get('error') || !p.get('access_token')) {
+    document.getElementById('titel').textContent = 'Deze link werkt niet meer';
+    document.getElementById('tekst').textContent =
+      'De link is verlopen of al gebruikt. Vraag in Routty (Overzicht → Account → Wachtwoord vergeten) een nieuwe aan.';
+    open.hidden = true;
+  } else {
+    open.href = 'routty://wachtwoord#' + h;
+    history.replaceState(null, '', location.pathname); // de sleutel niet in de geschiedenis laten staan
+  }
+</script>
+</body>
+</html>
