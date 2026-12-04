@@ -156,9 +156,21 @@
     var sc = await sb.from('scores').select('mode, points, connections').eq('user_id', mij);
     var tegels = $('tegels'); tegels.innerHTML = '';
     var perMode = {}; (sc.data || []).forEach(function (x) { perMode[x.mode] = x; });
+    // bovenop de routes: schatkistjes, netwerkbonus, seizoensbonus en opdrachten (enkel in Routty, niet in een groep)
+    var OPEN = '00000000-0000-0000-0000-000000000000';
+    var extra = {};
+    var tel = function (m, n) { extra[m] = (extra[m] || 0) + n; };
+    var lijsten = await Promise.all([
+      sb.from('schat_vangsten').select('mode, credits, scope').eq('user_id', mij),
+      sb.from('netwerkbonus').select('mode, credits, scope').eq('user_id', mij),
+      sb.from('seizoen_bonus').select('mode, credits, scope').eq('user_id', mij),
+    ]);
+    lijsten.forEach(function (r) { (r.data || []).forEach(function (x) { if (x.scope === OPEN) tel(x.mode, x.credits); }); });
+    var op = await sb.from('missions').select('mode, kost, beloning, status, group_id').eq('user_id', mij);
+    (op.data || []).forEach(function (x) { if (!x.group_id) tel(x.mode, -x.kost + (x.status === 'volbracht' ? x.beloning : 0)); });
     ROUTTY.forEach(function (m) {
       var x = perMode[m[0]]; var t = el('div', null, 'tile');
-      t.appendChild(el('div', getal(x ? x.points : 0), 'big'));
+      t.appendChild(el('div', getal((x ? x.points : 0) + (extra[m[0]] || 0)), 'big'));
       t.appendChild(el('div', m[1] + (x ? ' · ' + getal(x.connections) + ' verbindingen' : ''), 'lbl'));
       tegels.appendChild(t);
     });
