@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Routty Crew · spel volgen</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root { --accent: #d84315; --dark: #3e2723; --bg: #fff4ee; --muted: #6d5d57; --card: #fff; --lijn: #f0e2da; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222; }
+  header { background: var(--dark); color: #fff; padding: 16px; }
+  header h1 { margin: 0; font-size: 21px; }
+  header p { margin: 4px 0 0; color: #ffd9c7; font-size: 14px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  main { padding: 12px 16px 32px; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin: 0 0 14px; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 10px; font-size: 17px; color: var(--dark); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .status { display: inline-block; border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 13px; background: #ffe0d2; color: var(--accent); }
+  .status.klaar { background: #e3f2e1; color: #2e7d32; }
+  #kaart { height: 58vh; min-height: 320px; border-radius: 14px; overflow: hidden; }
+  .speler { display: inline-flex; align-items: center; gap: 6px; margin: 4px 10px 0 0; font-size: 14px; cursor: pointer; user-select: none; }
+  .speler.uit { opacity: .35; }
+  .bol { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .tijd { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .tijd input { flex: 1; accent-color: var(--accent); }
+  .tijd button { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; background: var(--accent); color: #fff; cursor: pointer; font-size: 15px; min-width: 44px; }
+  .tijd .klok { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 64px; text-align: right; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--lijn); }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tr.win td { font-weight: 800; }
+  .balk { height: 6px; background: var(--lijn); border-radius: 3px; margin-top: 4px; }
+  .balk > div { height: 6px; border-radius: 3px; }
+  ol.tl { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; }
+  ol.tl li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--lijn); font-size: 14px; }
+  ol.tl .t { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 44px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 860px) { .grid { grid-template-columns: 1.2fr 1fr; } }
+  .leeg { padding: 40px 16px; text-align: center; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1 id="titel">🏁 Routty Crew</h1><p id="sub">Spel volgen</p></div></header>
+<main class="wrap">
+  <section class="card leeg" id="geen" hidden>
+    <h2>Dit spel is niet (meer) te bekijken</h2>
+    <p class="muted">De link klopt niet, of de maker van de groep heeft hem ingetrokken.</p>
+  </section>
+
+  <div id="inhoud" hidden>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="status" id="status"></span>
+        <span class="muted" id="bijgewerkt"></span>
+      </div>
+      <p id="doel" style="margin:10px 0 4px"></p>
+      <p class="muted" id="vertraging" hidden>Tijdens het spel zie je alles met 15 minuten vertraging. Begin en einde van elke route worden niet getoond.</p>
+    </section>
+
+    <section class="card">
+      <div id="kaart"></div>
+      <div id="spelers"></div>
+      <div class="tijd">
+        <button id="speel" title="Afspelen" aria-label="Afspelen">▶</button>
+        <input id="schuif" type="range" min="0" max="0" value="0" aria-label="Tijd in het spel">
+        <span class="klok" id="klok">0:00</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">Schuif om het spel opnieuw te bekijken. Sporen komen van spelers die hun positie delen.</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Stand</h2>
+        <table>
+          <thead><tr><th></th><th>Partij</th><th class="num">Credits</th><th class="num">Punten</th><th class="num">Claims</th><th class="num">💰</th></tr></thead>
+          <tbody id="stand"></tbody>
+        </table>
+      </section>
+      <section class="card">
+        <h2>Tijdlijn</h2>
+        <ol class="tl" id="tijdlijn"></ol>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  // Dezelfde openbare sleutel als in de app: zonder geldige geheime code geeft de database niets.
+  var URL_ = 'https://haagcdpvtecquawsfzjg.supabase.co';
+  var SLEUTEL = 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k';
+  var TEAMKLEUR = { Rood: '#c62828', Blauw: '#1565c0', Groen: '#2e7d32', Geel: '#f9a825', Oranje: '#ef6c00', Paars: '#6a1b9a' };
+  var PALET = ['#d84315', '#1565c0', '#2e7d32', '#6a1b9a', '#f9a825', '#00838f', '#c2185b', '#5d4037', '#455a64', '#7cb342'];
+
+  var token = new URLSearchParams(location.search).get('t') || '';
+  var sb = window.supabase ? supabase.createClient(URL_, SLEUTEL, { auth: { persistSession: false } }) : null;
+  var data = null, kaart = null, kaartKlaar = false, kleuren = {}, verborgen = {}, speelt = null, gevolgd = true;
+
+  function $(id) { return document.getElementById(id); }
+  function tekst(el, s) { el.textContent = s; }
+  function uurMin(sec) { sec = Math.max(0, Math.round(sec)); var u = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return u + ':' + String(m).padStart(2, '0'); }
+  function klokVan(iso) { return new Date(iso).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
+  function partijNaam(p, naam) { return p && p.indexOf('team:') === 0 ? 'Team ' + p.slice(5) : naam; }
+
+  function kleurVan(partij) {
+    if (kleuren[partij]) return kleuren[partij];
+    if (partij.indexOf('team:') === 0 && TEAMKLEUR[partij.slice(5)]) return (kleuren[partij] = TEAMKLEUR[partij.slice(5)]);
+    return (kleuren[partij] = PALET[Object.keys(kleuren).length % PALET.length]);
+  }
+
+  function doelTekst(d) {
+    if (d.soort === 'tijd' || !d.doel || !d.doel.type) return 'Tijdspel: wie de meeste credits haalt, wint.';
+    var o = d.doel;
+    if (o.type === 'tocht') return 'Opdracht: als eerste van ' + (o.a_naam || 'A') + ' naar ' + (o.b_naam || 'B') + ', over aaneengesloten verbindingen.';
+    var w = { punten: 'verschillende punten aandoen', claims: 'verbindingen claimen', schatten: 'schatkistjes vangen', credits: 'credits verdienen' }[o.type];
+    return 'Opdracht: als eerste ' + o.aantal + ' ' + w + '.';
+  }
+
+  // ---- ophalen ----
+  async function haal() {
+    if (token === 'demo') return demo();
+    if (!sb || !/^[a-f0-9]{32}$/.test(token)) return null;
+    var r = await sb.rpc('spel_volg', { p_token: token });
+    if (r.error) throw r.error;
+    return r.data;
+  }
+
+  async function vernieuw() {
+    try {
+      var d = await haal();
+      if (!d) { $('geen').hidden = false; $('inhoud').hidden = true; return; }
+      var opEinde = !data || +$('schuif').value >= +$('schuif').max - 1;
+      data = d;
+      toon(opEinde);
+    } catch (e) {
+      tekst($('bijgewerkt'), 'Geen verbinding, opnieuw over een minuut.');
+    }
+    if (data && data.loopt) setTimeout(vernieuw, 60000);
+  }
+
+  // ---- tonen ----
+  function toon(naarEinde) {
+    $('inhoud').hidden = false;
+    tekst($('titel'), '🏁 Routty Crew · ' + (data.groep || 'spel'));
+    tekst($('sub'), (data.soort === 'tijd' ? 'Tijdspel' : 'Opdracht') + ' · gestart ' + new Date(data.start_at).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    var st = $('status');
+    if (data.loopt) {
+      st.className = 'status';
+      tekst(st, data.eind_at ? 'Loopt · nog ' + uurMin((Date.parse(data.eind_at) - Date.parse(data.nu)) / 1000) : 'Loopt');
+    } else {
+      st.className = 'status klaar';
+      var reden = { tijd: 'tijd om', opdracht: 'opdracht volbracht', gestopt: 'gestopt' }[data.reden] || 'gedaan';
+      tekst(st, '🏆 ' + (data.winnaar_naam ? partijNaam(data.winnaar, data.winnaar_naam) + ' wint' : 'Gedaan') + ' · ' + reden);
+    }
+    tekst($('bijgewerkt'), data.loopt ? 'Stand van ' + klokVan(data.tot) + ' · bijgewerkt ' + klokVan(data.nu) : '');
+    tekst($('doel'), doelTekst(data));
+    $('vertraging').hidden = !data.loopt;
+
+    // volgorde van de partijen vastleggen voor de kleuren
+    (data.partijen || []).forEach(function (p) { kleurVan(p.partij); });
+    (data.sporen || []).forEach(function (s) { kleurVan(s.partij); });
+
+    var lengte = Math.max(0, Math.round((Date.parse(data.tot) - Date.parse(data.start_at)) / 1000));
+    var sch = $('schuif');
+    sch.max = String(lengte);
+    if (naarEinde) sch.value = String(lengte);
+    spelerLijst();
+    stand();
+    tekenKaart(true);
+  }
+
+  function spelerLijst() {
+    var el = $('spelers'); el.textContent = '';
+    (data.sporen || []).forEach(function (s) {
+      var sp = document.createElement('span');
+      sp.className = 'speler' + (verborgen[s.speler] ? ' uit' : '');
+      var b = document.createElement('i'); b.className = 'bol'; b.style.background = kleurVan(s.partij);
+      sp.appendChild(b);
+      sp.appendChild(document.createTextNode(s.speler + (s.partij.indexOf('team:') === 0 ? ' (' + s.partij.slice(5) + ')' : '')));
+      sp.onclick = function () { verborgen[s.speler] = !verborgen[s.speler]; spelerLijst(); tekenKaart(false); };
+      el.appendChild(sp);
+    });
+    if (!(data.sporen || []).length) {
+      var m = document.createElement('p'); m.className = 'muted'; m.style.margin = '8px 0 0';
+      m.textContent = 'Nog geen sporen: die verschijnen zodra spelers die hun positie delen, onderweg zijn.';
+      el.appendChild(m);
+    }
+  }
+
+  function stand() {
+    var tb = $('stand'); tb.textContent = '';
+    var lijst = (data.partijen || []).slice();
+    var t = +$('schuif').value, totT = Date.parse(data.start_at) + t * 1000;
+    var opEinde = t >= +$('schuif').max - 1;
+    // bij terugspelen: de stand op dat moment uit de tijdlijn
+    if (!opEinde) {
+      var som = {};
+      (data.tijdlijn || []).forEach(function (x) {
+        if (Date.parse(x.at) > totT) return;
+        var s = som[x.partij] || (som[x.partij] = { credits: 0, claims: 0, schatten: 0, punten: {} });
+        if (x.credits) s.credits += x.credits;
+        if (x.soort === 'claim') s.claims++;
+        if (x.soort === 'schat') s.schatten++;
+        if (x.soort === 'verbinding' && x.verbinding) { var d = x.verbinding.split(':'); s.punten[d[0] + d[1]] = 1; s.punten[d[0] + d[2]] = 1; }
+      });
+      lijst = lijst.map(function (p) {
+        var s = som[p.partij] || { credits: 0, claims: 0, schatten: 0, punten: {} };
+        return Object.assign({}, p, { credits: s.credits, claims: s.claims, schatten: s.schatten, punten: Object.keys(s.punten).length });
+      });
+    }
+    lijst.sort(function (a, b) {
+      if (opEinde && a.partij === data.winnaar) return -1;
+      if (opEinde && b.partij === data.winnaar) return 1;
+      return b.credits - a.credits;
+    });
+    var doel = data.doel && data.doel.type && data.doel.type !== 'tocht' ? data.doel : null;
+    lijst.forEach(function (p, i) {
+      var tr = document.createElement('tr');
+      if (opEinde && p.partij === data.winnaar) tr.className = 'win';
+      var cel = function (s, num) { var td = document.createElement('td'); if (num) td.className = 'num'; td.textContent = s; tr.appendChild(td); return td; };
+      cel(opEinde && p.partij === data.winnaar ? '🏆' : (i + 1) + '.');
+      var n = cel(partijNaam(p.partij, p.naam));
+      n.style.color = kleurVan(p.partij);
+      if (p.partij.indexOf('team:') === 0 && p.leden && p.leden.length) {
+        var l = document.createElement('div'); l.className = 'muted'; l.textContent = p.leden.join(', '); n.appendChild(l);
+      }
+      if (doel) {
+        var v = Math.min(1, (p[doel.type] || 0) / Math.max(1, doel.aantal));
+        var bk = document.createElement('div'); bk.className = 'balk';
+        var f = document.createElement('div'); f.style.width = Math.round(v * 100) + '%'; f.style.background = kleurVan(p.partij);
+        bk.appendChild(f); n.appendChild(bk);
+      }
+      cel(String(p.credits), true); cel(String(p.punten), true); cel(String(p.claims), true); cel(String(p.schatten), true);
+      tb.appendChild(tr);
+    });
+    tijdlijn(totT);
+  }
+
+  function tijdlijn(totT) {
+    var ol = $('tijdlijn'); ol.textContent = '';
+    var lijst = (data.tijdlijn || []).filter(function (x) { return Date.parse(x.at) <= totT; }).reverse();
+    lijst.slice(0, 300).forEach(function (x) {
+      var li = document.createElement('li');
+      var t = document.createElement('span'); t.className = 't'; t.textContent = klokVan(x.at);
+      var w = document.createElement('span');
+      var b = document.createElement('i'); b.className = 'bol'; b.style.background = kleurVan(x.partij); b.style.marginRight = '6px';
+      w.appendChild(b);
+      var wat = x.soort === 'schat' ? '💰 ving een schatkistje' : x.soort === 'claim' ? '🚩 claimde ' + (x.verbinding || '').split(':').slice(1).join('–') : '🚶 ' + (x.naam || 'een verbinding');
+      w.appendChild(document.createTextNode(x.speler + ' ' + wat + (x.credits ? ' (+' + x.credits + ')' : '')));
+      li.appendChild(t); li.appendChild(w); ol.appendChild(li);
+    });
+    if (!lijst.length) { var li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Nog niets gebeurd.'; ol.appendChild(li); }
+  }
+
+  // ---- kaart ----
+  function geo() {
+    var t = +$('schuif').value, lijnen = [], stippen = [];
+    (data.sporen || []).forEach(function (s) {
+      if (verborgen[s.speler]) return;
+      var kleur = kleurVan(s.partij), stuk = [], vorig = null, laatst = null;
+      s.punten.forEach(function (p) {
+        if (p[2] > t) return;
+        if (vorig !== null && p[3] !== vorig && stuk.length > 1) { lijnen.push({ type: 'Feature', properties: { kleur: kleur }, geometry: { type: 'LineString', coordinates: stuk } }); stuk = []; }
+        if (p[3] !== vorig) stuk = [];
+        stuk.push([p[0], p[1]]); vorig = p[3]; laatst = p;
+      });
+      if (stuk.length > 1) lijnen.push({ type: 'Feature', properties: { kleur: kleur }, geometry: { type: 'LineString', coordinates: stuk } });
+      if (laatst) stippen.push({ type: 'Feature', properties: { kleur: kleur, naam: s.speler }, geometry: { type: 'Point', coordinates: [laatst[0], laatst[1]] } });
+    });
+    var d = data.doel || {};
+    if (d.type === 'tocht' && d.a_lon != null && d.b_lon != null) {
+      stippen.push({ type: 'Feature', properties: { kleur: '#7b1fa2', naam: 'A · ' + (d.a_naam || '') }, geometry: { type: 'Point', coordinates: [d.a_lon, d.a_lat] } });
+      stippen.push({ type: 'Feature', properties: { kleur: '#7b1fa2', naam: 'B · ' + (d.b_naam || '') }, geometry: { type: 'Point', coordinates: [d.b_lon, d.b_lat] } });
+    }
+    return { lijnen: { type: 'FeatureCollection', features: lijnen }, stippen: { type: 'FeatureCollection', features: stippen } };
+  }
+
+  function tekenKaart(passend) {
+    tekst($('klok'), uurMin(+$('schuif').value));
+    if (!window.maplibregl) return;
+    if (!kaart) {
+      kaart = new maplibregl.Map({ container: 'kaart', style: 'https://tiles.openfreemap.org/styles/positron', center: [4.48, 51.03], zoom: 12, attributionControl: { compact: true } });
+      kaart.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      kaart.on('load', function () {
+        var g = geo();
+        kaart.addSource('lijnen', { type: 'geojson', data: g.lijnen });
+        kaart.addSource('stippen', { type: 'geojson', data: g.stippen });
+        kaart.addLayer({ id: 'lijnen', type: 'line', source: 'lijnen', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'kleur'], 'line-width': 4, 'line-opacity': 0.85 } });
+        kaart.addLayer({ id: 'stippen', type: 'circle', source: 'stippen', paint: { 'circle-radius': 7, 'circle-color': ['get', 'kleur'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+        kaart.addLayer({ id: 'namen', type: 'symbol', source: 'stippen', layout: { 'text-field': ['get', 'naam'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-offset': [0, 1.3], 'text-anchor': 'top' }, paint: { 'text-color': ['get', 'kleur'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+        kaartKlaar = true;
+        tekenKaart(true);
+      });
+      return;
+    }
+    if (!kaartKlaar) return;
+    var g = geo();
+    kaart.getSource('lijnen').setData(g.lijnen);
+    kaart.getSource('stippen').setData(g.stippen);
+    if (passend && gevolgd) pasAan();
+  }
+
+  function pasAan() {
+    var b = new maplibregl.LngLatBounds(), n = 0;
+    (data.sporen || []).forEach(function (s) { s.punten.forEach(function (p) { b.extend([p[0], p[1]]); n++; }); });
+    var d = data.doel || {};
+    if (d.a_lon != null) { b.extend([d.a_lon, d.a_lat]); b.extend([d.b_lon, d.b_lat]); n++; }
+    (data.gebieden || []).forEach(function (c) { if (c.center) { b.extend(c.center); n++; } });
+    if (n) kaart.fitBounds(b, { padding: 40, maxZoom: 15, duration: 0 });
+  }
+
+  $('schuif').addEventListener('input', function () { gevolgd = false; stand(); tekenKaart(false); });
+  $('speel').addEventListener('click', function () {
+    if (speelt) { clearInterval(speelt); speelt = null; tekst($('speel'), '▶'); return; }
+    var sch = $('schuif'), max = +sch.max;
+    if (+sch.value >= max) sch.value = '0';
+    var stap = Math.max(30, Math.round(max / 240));
+    tekst($('speel'), '⏸');
+    speelt = setInterval(function () {
+      sch.value = String(Math.min(max, +sch.value + stap));
+      stand(); tekenKaart(false);
+      if (+sch.value >= max) { clearInterval(speelt); speelt = null; tekst($('speel'), '▶'); }
+    }, 60);
+  });
+
+  // ---- voorbeeld (spel.html?t=demo), om de pagina te bekijken zonder spel ----
+  function demo() {
+    var start = Date.now() - 3 * 3600e3, sporen = [];
+    function spoor(naam, partij, lon, lat, dx, dy, golf) {
+      var p = [];
+      for (var i = 0; i < 300; i++) p.push([+(lon + i * dx + Math.sin(i / 9) * golf).toFixed(6), +(lat + i * dy + Math.cos(i / 11) * golf).toFixed(6), 600 + i * 30, i < 150 ? 0 : 1]);
+      sporen.push({ speler: naam, partij: partij, punten: p });
+    }
+    spoor('Lieve', 'team:Rood', 4.470, 51.020, 0.00008, 0.00005, 0.002);
+    spoor('Jef', 'team:Rood', 4.495, 51.035, -0.00006, -0.00003, 0.0015);
+    spoor('Toon', 'team:Blauw', 4.480, 51.040, 0.00005, -0.00007, 0.0025);
+    var tl = [];
+    for (var i = 0; i < 40; i++) {
+      var s = ['Lieve', 'Jef', 'Toon'][i % 3], p = s === 'Toon' ? 'team:Blauw' : 'team:Rood';
+      tl.push({ at: new Date(start + 900e3 + i * 240e3).toISOString(), soort: i % 7 === 3 ? 'schat' : 'verbinding', partij: p, speler: s, naam: 'Kerkstraat / Molenweg', credits: 5 + i % 4, verbinding: 'village:' + (100 + i) + ':' + (101 + i) });
+      if (i % 4 === 0) tl.push({ at: new Date(start + 900e3 + i * 240e3).toISOString(), soort: 'claim', partij: p, speler: s, verbinding: 'village:' + (100 + i) + ':' + (101 + i) });
+    }
+    return {
+      groep: 'Weerde-vrienden', gebieden: [], soort: 'tijd', doel: {}, teams: true,
+      start_at: new Date(start).toISOString(), eind_at: new Date(start + 3 * 3600e3).toISOString(),
+      gedaan_at: new Date(start + 3 * 3600e3).toISOString(), reden: 'tijd', winnaar: 'team:Rood', winnaar_naam: 'Rood',
+      loopt: false, tot: new Date(start + 3 * 3600e3).toISOString(), nu: new Date().toISOString(),
+      partijen: [
+        { partij: 'team:Rood', naam: 'Rood', leden: ['Jef', 'Lieve'], credits: 214, punten: 41, claims: 7, schatten: 3, verbindingen: 27, klaar_at: null },
+        { partij: 'team:Blauw', naam: 'Blauw', leden: ['Toon'], credits: 129, punten: 23, claims: 3, schatten: 2, verbindingen: 13, klaar_at: null },
+      ],
+      tijdlijn: tl, sporen: sporen,
+    };
+  }
+
+  vernieuw();
+</script>
+</body>
+</html>
