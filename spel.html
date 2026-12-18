@@ -148,7 +148,8 @@
   function toon(naarEinde) {
     $('inhoud').hidden = false;
     tekst($('titel'), '🏁 Routty Crew · ' + (data.groep || 'spel'));
-    tekst($('sub'), (data.soort === 'tijd' ? 'Tijdspel' : 'Opdracht') + ' · gestart ' + new Date(data.start_at).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    var waar = (data.mode === 'villagebike' ? '🚲 Fiets · ' : data.mode === 'village' ? '🚶 Te voet · ' : '') + (data.gebied && data.gebied.naam ? '🗺️ ' + data.gebied.naam + ' · ' : '');
+    tekst($('sub'), waar + (data.soort === 'tijd' ? 'Tijdspel' : 'Opdracht') + ' · gestart ' + new Date(data.start_at).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
     var st = $('status');
     if (data.loopt) {
       st.className = 'status';
@@ -347,7 +348,7 @@
       if (i % 4 === 0) tl.push({ at: new Date(start + 900e3 + i * 240e3).toISOString(), soort: 'claim', partij: p, speler: s, verbinding: 'village:' + (100 + i) + ':' + (101 + i) });
     }
     return {
-      groep: 'Weerde-vrienden', gebieden: [], soort: 'tijd', doel: {}, teams: true,
+      groep: 'Weerde-vrienden', gebieden: [], soort: 'tijd', doel: {}, teams: true, mode: 'village', gebied: { naam: 'Bos van Weerde' },
       start_at: new Date(start).toISOString(), eind_at: new Date(start + 3 * 3600e3).toISOString(),
       gedaan_at: new Date(start + 3 * 3600e3).toISOString(), reden: 'tijd', winnaar: 'team:Rood', winnaar_naam: 'Rood',
       loopt: false, tot: new Date(start + 3 * 3600e3).toISOString(), nu: new Date().toISOString(),
