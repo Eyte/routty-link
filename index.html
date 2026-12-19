@@ -4,24 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Routty – uitnodiging</title>
-<meta property="og:title" content="Speel mee in het Routty-stadsspel">
-<meta property="og:description" content="Je bent uitgenodigd in een groep. Tik om mee te doen.">
+<meta property="og:title" content="Speel mee in Routty">
+<meta property="og:description" content="Je bent uitgenodigd in een groep. Nog geen app? Hier download je ze, met uitleg.">
 <style>
   :root { --accent: #d84315; --dark: #3e2723; --bg: #fff4ee; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222;
-         min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  main { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 28px 22px;
-         box-shadow: 0 6px 24px rgba(0,0,0,.12); border-top: 8px solid var(--accent); text-align: center; }
+         min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 16px; }
+  main { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 28px 20px;
+         box-shadow: 0 6px 24px rgba(0,0,0,.12); border-top: 8px solid var(--accent); text-align: center; margin: 12px 0; }
   .icon { font-size: 56px; }
   h1 { margin: 6px 0 4px; font-size: 26px; color: var(--dark); }
+  h2 { font-size: 18px; color: var(--dark); margin: 22px 0 6px; text-align: left; }
   p { line-height: 1.45; margin: 8px 0; }
   .code { font-size: 32px; font-weight: 800; letter-spacing: 6px; color: var(--accent); margin: 10px 0 18px; }
   a.btn { display: block; text-decoration: none; border-radius: 14px; padding: 15px; font-weight: 700; font-size: 17px; margin: 10px 0; }
   .primary { background: var(--accent); color: #fff; }
   .secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
   .small { font-size: 13px; color: #666; }
-  ol { text-align: left; font-size: 14px; color: #444; padding-left: 20px; }
+  ol.stappen { text-align: left; padding: 0; margin: 0; list-style: none; counter-reset: stap; }
+  ol.stappen > li { counter-increment: stap; position: relative; padding: 12px 0 12px 44px; border-bottom: 1px solid #f0e4de; line-height: 1.45; }
+  ol.stappen > li::before { content: counter(stap); position: absolute; left: 0; top: 12px; width: 30px; height: 30px; border-radius: 50%;
+                            background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tip { background: #fff8e1; border-radius: 12px; padding: 10px 12px; text-align: left; font-size: 14px; line-height: 1.4; margin-top: 12px; }
+  b.knop { background: #eee; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
 </style>
 <script>
   // Landt hier een bevestigingslink van een e-mailadres (gegevens na het #-teken)?
@@ -43,40 +49,91 @@
 <body>
 <main>
   <div class="icon">🏙️</div>
-  <h1>Routty-stadsspel</h1>
-  <p>Je bent uitgenodigd om mee te spelen in een groep.</p>
+  <h1 id="titel">Speel mee in Routty</h1>
+  <p id="intro">Je bent uitgenodigd om mee te spelen in een groep.</p>
   <div class="code" id="code">······</div>
 
-  <a class="btn primary" id="open" href="#">Open in Routty</a>
-  <a class="btn secondary" id="install" href="#">Ik heb de app nog niet</a>
+  <a class="btn primary" id="open" href="#">Ik heb Routty al: doe mee</a>
+  <a class="btn secondary" id="nieuw" href="#uitleg">Ik heb de app nog niet</a>
 
-  <div id="steps" hidden>
-    <ol>
-      <li>Tik op <b>Install</b> en installeer de app. Waarschuwt je telefoon dat de app onbekend is, kies dan <b>Toch installeren</b>.</li>
-      <li>Kom daarna terug naar deze pagina en tik op <b>Open in Routty</b>.</li>
+  <section id="uitleg" hidden>
+    <h2>📲 Routty installeren</h2>
+    <p class="small" style="text-align:left">Routty is nog in de testfase en staat nog niet in de Play Store. Je installeert ze rechtstreeks (een APK-bestand). Dat duurt een paar minuten. <b>Enkel Android</b>; een iPhone-versie komt later.</p>
+    <a class="btn primary" id="download" href="#">⬇️ Download Routty (APK)</a>
+    <p class="small" id="versie"></p>
+
+    <ol class="stappen">
+      <li><b>Downloaden.</b> Tik hierboven op <b class="knop">Download Routty</b>. Vraagt Chrome of je het bestand toch wilt downloaden, tik dan op <b class="knop">Toch downloaden</b>.</li>
+      <li><b>Openen.</b> Tik op de melding <b>“Download voltooid”</b>, of open de app <b>Bestanden</b> → <b>Downloads</b> en tik op het bestand dat eindigt op <b>.apk</b>.</li>
+      <li><b>Installeren toestaan</b> (enkel de eerste keer). Je telefoon zegt dat hij uit veiligheid geen onbekende apps van deze bron installeert. Tik op <b class="knop">Instellingen</b>, zet <b>“Toestaan van deze bron”</b> aan, en ga terug.</li>
+      <li><b>Installeren.</b> Tik op <b class="knop">Installeren</b>. Zegt Google Play Protect dat de app onbekend is, tik dan op <b class="knop">Meer details</b> → <b class="knop">Toch installeren</b>. Dat komt omdat Routty nog niet in de Play Store staat.</li>
+      <li><b>Openen en instellen.</b> Open Routty. Sta je <b>locatie</b> toe (<i>Tijdens gebruik van de app</i> volstaat) en de <b>meldingen</b>. Kies een bijnaam; aanmelden met e-mail of Google kan later, dan raak je niets kwijt.</li>
+      <li id="stap-groep"><b>Meedoen met de groep.</b> Kom terug naar deze pagina (of tik opnieuw op de link in je bericht) en tik op <b class="knop">Ik heb Routty al: doe mee</b>. Of open in Routty het <b>Overzicht</b> van <b>Routty Crew</b> en vul bij <b>Meedoen met een code</b> de code in: <b id="code2"></b>.</li>
     </ol>
-  </div>
+
+    <div class="tip">💡 <b>Heb je Routty al, maar een oudere versie?</b> Installeer de nieuwe APK gewoon erover: je routes, credits en je groep blijven. Daarna komen kleine updates vanzelf (de app vraagt dan om te herstarten).</div>
+    <div class="tip">🔒 Routty volgt je locatie enkel tijdens een route. Enkel je groep ziet waar je loopt, en daarna nog 12 uur je laatste plek (uit te zetten in Instellingen). Buiten je groep ziet niemand iets.</div>
+  </section>
+
   <p class="small">Routty werkt voorlopig alleen op Android.</p>
 </main>
 <script>
-  // De installatielink (APK) wordt bijgewerkt bij een nieuwe app-versie.
+  // De nieuwste APK staat in de database (de bouw werkt hem bij); dit is de reserve.
   var APK = 'https://expo.dev/artifacts/eas/K4f3oVufosYZTNlPJHGXNhReTUFAMpjhJvSSs0K7i_c.apk';
+  var URL_ = 'https://haagcdpvtecquawsfzjg.supabase.co';
+  var SLEUTEL = 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k'; // openbare sleutel, dezelfde als in de app
+
   var m = location.search.match(/[?&]c=([A-Za-z0-9]{6})/);
   var code = m ? m[1].toUpperCase() : null;
-  var open = document.getElementById('open');
-  var install = document.getElementById('install');
-  install.href = APK;
-  install.addEventListener('click', function () { document.getElementById('steps').hidden = false; });
-  if (!code) {
-    document.getElementById('code').textContent = '?';
-    open.style.display = 'none';
-  } else {
-    document.getElementById('code').textContent = code;
-    var deep = 'routty://groep/' + code;
-    var intent = 'intent://groep/' + code + '#Intent;scheme=routty;package=be.routepunten.app;S.browser_fallback_url=' +
-      encodeURIComponent(APK) + ';end';
-    open.href = /Android/i.test(navigator.userAgent) ? intent : deep;
+  var $ = function (id) { return document.getElementById(id); };
+  var open = $('open');
+
+  function zetApk(url) {
+    APK = url;
+    $('download').href = url;
+    if (code) open.href = /Android/i.test(navigator.userAgent) ? intentLink() : 'routty://groep/' + code;
   }
+  function intentLink() {
+    return 'intent://groep/' + code + '#Intent;scheme=routty;package=be.routepunten.app;S.browser_fallback_url=' +
+      encodeURIComponent(location.href.split('#')[0] + '#uitleg') + ';end';
+  }
+
+  $('nieuw').addEventListener('click', function (e) {
+    e.preventDefault();
+    $('uitleg').hidden = false;
+    $('uitleg').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  if (!code) {
+    // zonder groepscode: enkel de app installeren
+    $('titel').textContent = 'Routty installeren';
+    $('intro').textContent = 'Wandel en fiets van punt naar punt, verdien credits en speel met vrienden.';
+    $('code').style.display = 'none';
+    open.style.display = 'none';
+    $('nieuw').style.display = 'none';
+    $('uitleg').hidden = false;
+    $('stap-groep').innerHTML = '<b>Meespelen met vrienden.</b> Vraag de maker van een groep om een uitnodigingslink, of vul in Routty (Overzicht van <b>Routty Crew</b>) bij <b>Meedoen met een code</b> zijn code in.';
+  } else {
+    $('code').textContent = code;
+    $('code2').textContent = code;
+  }
+  if (location.hash === '#uitleg') $('uitleg').hidden = false;
+  zetApk(APK);
+
+  // de nieuwste APK opvragen (lukt het niet, dan blijft de reserve)
+  fetch(URL_ + '/rest/v1/rpc/app_apk', {
+    method: 'POST',
+    headers: { apikey: SLEUTEL, 'Content-Type': 'application/json' },
+    body: '{}'
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+    if (!x || !/^https:\/\/expo\.dev\/artifacts\/eas\/[A-Za-z0-9_-]+\.apk$/.test(x.apk || '')) return;
+    zetApk(x.apk);
+    if (x.gebouwd_at) {
+      var d = new Date(x.gebouwd_at);
+      $('versie').textContent = 'Versie van ' + d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' }) +
+        (x.versie ? ' (' + x.versie + ')' : '');
+    }
+  }).catch(function () {});
 </script>
 </body>
 </html>
