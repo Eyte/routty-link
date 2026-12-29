@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Routty · account wissen / delete account</title>
+<style>
+  :root { --accent: #2e7d32; --dark: #1b5e20; --bg: #eef6ea; --muted: #666; --stad: #d84315; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222; }
+  header { background: var(--dark); color: #fff; padding: 18px 16px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  main { padding: 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin: 0 0 14px; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 10px; font-size: 18px; color: var(--dark); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tile { border-radius: 14px; padding: 12px; background: #f6faf3; border-top: 4px solid var(--accent); }
+  .tile .big { font-size: 24px; font-weight: 800; }
+  .tile .lbl { font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 7px 4px; text-align: left; border-bottom: 1px solid #eee; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.ik td { background: #eaf5e4; font-weight: 700; }
+  input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 12px; margin: 6px 0; }
+  button { border: 0; border-radius: 12px; padding: 13px 16px; font-size: 16px; font-weight: 700; cursor: pointer;
+           background: var(--accent); color: #fff; }
+  button.sec { background: #fff; color: var(--accent); border: 2px solid var(--accent); padding: 8px 12px; font-size: 14px; }
+  select { padding: 8px; font-size: 15px; border-radius: 10px; border: 1px solid #ccc; }
+  .fout { color: #b71c1c; }
+  .rij { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+</style>
+<style>
+  .taal { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); padding: 6px 12px; font-size: 14px; }
+  button.rood { background: #b71c1c; }
+  button:disabled { opacity: .5; cursor: default; }
+  li { margin: 4px 0; }
+  label.ok { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; }
+  label.ok input { width: 22px; height: 22px; margin: 0; flex: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Routty</h1><button class="taal" id="taal" type="button">English</button></div></header>
+<main class="wrap">
+  <section class="card">
+    <h2 data-t="titel"></h2>
+    <p data-t="intro"></p>
+    <h3 data-t="weg"></h3>
+    <ul id="lijst"></ul>
+    <h3 data-t="blijft"></h3>
+    <ul id="blijft"></ul>
+  </section>
+
+  <section class="card" id="login" hidden>
+    <h2 data-t="stap1"></h2>
+    <p class="muted" data-t="stap1uitleg"></p>
+    <form id="form">
+      <input id="email" type="email" autocomplete="email" required>
+      <input id="ww" type="password" autocomplete="current-password" required>
+      <button type="submit" data-t="inloggen"></button>
+    </form>
+    <p><button class="sec" id="google" type="button" data-t="google"></button></p>
+    <p><a href="overzicht.html" data-t="vergeten"></a></p>
+    <p class="fout" id="fout" role="alert"></p>
+  </section>
+
+  <section class="card" id="wis" hidden>
+    <h2 data-t="stap2"></h2>
+    <p><span data-t="ingelogd"></span> <strong id="wie"></strong></p>
+    <label class="ok"><input type="checkbox" id="zeker"><span data-t="zeker"></span></label>
+    <div class="rij">
+      <button class="rood" id="doe" type="button" disabled data-t="wissen"></button>
+      <button class="sec" id="uit" type="button" data-t="anders"></button>
+    </div>
+    <p class="fout" id="wisFout" role="alert"></p>
+  </section>
+
+  <section class="card" id="klaar" hidden><h2 data-t="klaar"></h2><p data-t="klaarUitleg"></p></section>
+
+  <section class="card">
+    <h2 data-t="zonder"></h2>
+    <p data-t="zonderUitleg"></p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  // Dezelfde openbare sleutel als in de app; de server wist enkel het account waarmee je ingelogd bent.
+  var sb = supabase.createClient('https://haagcdpvtecquawsfzjg.supabase.co', 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k');
+  var $ = function (id) { return document.getElementById(id); };
+  var T = {
+    nl: {
+      titel: 'Je Routty-account wissen', intro: 'Hier wis je je account en al je gegevens bij Routty, ook als je de app niet meer hebt. Dit gebeurt meteen en kan niet ongedaan gemaakt worden.',
+      weg: 'Dit wordt gewist', lijst: ['je account en e-mailadres', 'je bijnaam', 'je routes, credits, claims, opdrachten en scores', 'je gedeelde posities en sporen van Crew-spellen', 'je online instellingen en de sleutel voor meldingen', 'je lidmaatschap van een groep; heeft de groep nog andere leden, dan blijft ze bestaan'],
+      blijft: 'Goed om te weten', blijf: ['Op een erelijst of bij een gewonnen spel staat voortaan "Speler" in plaats van je naam.', 'Reservekopieën van de database kunnen nog korte tijd bestaan. Ze worden vanzelf overschreven.', 'Routes en foto\u2019s op je telefoon wis je in de app zelf, of door de app te verwijderen.'],
+      stap1: '1. Log in', stap1uitleg: 'Zo weten we zeker dat het jouw account is.', email: 'E-mailadres', ww: 'Wachtwoord', inloggen: 'Inloggen', google: 'Inloggen met Google', vergeten: 'Wachtwoord vergeten?',
+      stap2: '2. Wissen', ingelogd: 'Je bent ingelogd als', zeker: 'Ik begrijp dat alles definitief gewist wordt.', wissen: 'Mijn account en gegevens wissen', anders: 'Ander account',
+      klaar: 'Gewist', klaarUitleg: 'Je account en je gegevens zijn gewist. Bedankt om Routty te proberen.',
+      zonder: 'Speel je zonder account?', zonderUitleg: 'Heb je nooit een e-mailadres of Google-account gekoppeld, wis dan in de app: Overzicht, Instellingen, Account en gegevens wissen. Zonder account kennen we je naam of e-mailadres niet, dus kunnen we je gegevens hier niet opzoeken.',
+      mis: 'E-mail of wachtwoord klopt niet.', net: 'Dat lukte niet. Er is niets gewist. Probeer het later opnieuw.', ander: 'English'
+    },
+    en: {
+      titel: 'Delete your Routty account', intro: 'Here you delete your Routty account and all your data, even if you no longer have the app. This happens immediately and cannot be undone.',
+      weg: 'What is deleted', lijst: ['your account and email address', 'your nickname', 'your routes, credits, claims, missions and scores', 'your shared positions and tracks from Crew games', 'your online settings and the key for notifications', 'your group membership; if the group has other members, it continues to exist'],
+      blijft: 'Good to know', blijf: ['On an honours list or a won game, "Speler" (player) replaces your name.', 'Backup copies of the database may exist for a short time. They are overwritten automatically.', 'You delete routes and photos on your phone in the app itself, or by removing the app.'],
+      stap1: '1. Log in', stap1uitleg: 'This is how we know it is your account.', email: 'Email address', ww: 'Password', inloggen: 'Log in', google: 'Log in with Google', vergeten: 'Forgot your password?',
+      stap2: '2. Delete', ingelogd: 'You are logged in as', zeker: 'I understand that everything is permanently deleted.', wissen: 'Delete my account and data', anders: 'Other account',
+      klaar: 'Deleted', klaarUitleg: 'Your account and data have been deleted. Thank you for trying Routty.',
+      zonder: 'Playing without an account?', zonderUitleg: 'If you never linked an email address or Google account, delete your data in the app: Overview, Settings, Delete account and data. Without an account we do not know your name or email address, so we cannot look up your data here.',
+      mis: 'Email or password is incorrect.', net: 'That did not work. Nothing was deleted. Please try again later.', ander: 'Nederlands'
+    }
+  };
+  var taal = /^nl/i.test(navigator.language || '') ? 'nl' : 'en';
+  function teken() {
+    var w = T[taal];
+    document.documentElement.lang = taal;
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = w[e.dataset.t]; });
+    [['lijst', w.lijst], ['blijft', w.blijf]].forEach(function (x) {
+      $(x[0]).innerHTML = '';
+      x[1].forEach(function (r) { var li = document.createElement('li'); li.textContent = r; $(x[0]).appendChild(li); });
+    });
+    [['email', w.email], ['ww', w.ww]].forEach(function (x) { $(x[0]).placeholder = x[1]; $(x[0]).setAttribute('aria-label', x[1]); });
+    $('taal').textContent = w.ander;
+  }
+  $('taal').onclick = function () { taal = taal === 'nl' ? 'en' : 'nl'; teken(); };
+
+  async function toon() {
+    var s = (await sb.auth.getSession()).data.session;
+    var echt = s && s.user && !s.user.is_anonymous;
+    $('login').hidden = !!echt; $('wis').hidden = !echt;
+    if (echt) $('wie').textContent = s.user.email || '';
+    $('zeker').checked = false; $('doe').disabled = true;
+  }
+  $('form').onsubmit = async function (e) {
+    e.preventDefault();
+    $('fout').textContent = '';
+    var r = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('ww').value });
+    $('ww').value = '';
+    if (r.error) { $('fout').textContent = /invalid/i.test(r.error.message) ? T[taal].mis : r.error.message; return; }
+    toon();
+  };
+  $('google').onclick = function () { sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); };
+  $('zeker').onchange = function () { $('doe').disabled = !$('zeker').checked; };
+  $('uit').onclick = async function () { await sb.auth.signOut({ scope: 'local' }); toon(); };
+  $('doe').onclick = async function () {
+    $('doe').disabled = true; $('wisFout').textContent = '';
+    var r = await sb.rpc('wis_account').then(function (x) { return x; }, function (f) { return { error: f }; });
+    if (r.error) { $('wisFout').textContent = T[taal].net; $('doe').disabled = !$('zeker').checked; return; }
+    await sb.auth.signOut({ scope: 'local' }).catch(function () {});
+    $('wis').hidden = true; $('klaar').hidden = false;
+  };
+  teken();
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN' && $('klaar').hidden && $('wis').hidden) setTimeout(toon, 0); });
+  toon();
+</script>
+</body>
+</html>
