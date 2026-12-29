@@ -100,13 +100,14 @@
   var SLEUTEL = 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k';
   var sb = supabase.createClient(URL_, SLEUTEL);
 
+  // auto, trein en vliegtuig zijn opzijgezet (29 dec 2026): niet meer tonen
   var MODES = [
-    ['foot', '🚶 Te voet'], ['bike', '🚲 Fiets'], ['car', '🚗 Auto'], ['train', '🚆 Trein'], ['plane', '✈️ Vliegtuig'],
+    ['foot', '🚶 Te voet'], ['bike', '🚲 Fiets'],
     ['village', '🏙️ Stad te voet'], ['villagebike', '🏙️ Stad fiets']
   ];
   var NAAM = Object.fromEntries(MODES);
-  var ROUTTY = MODES.slice(0, 5);
-  var STAD = MODES.slice(5);
+  var ROUTTY = MODES.slice(0, 2);
+  var STAD = MODES.slice(2);
   var $ = function (id) { return document.getElementById(id); };
   var getal = function (n) { return Math.round(Number(n) || 0).toLocaleString('nl-BE'); };
   // alles als tekst in de pagina zetten (namen komen van spelers: nooit als HTML)
@@ -126,7 +127,7 @@
   async function ranglijst() {
     var mode = $('lijstMode').value;
     var tb = $('lijst'); tb.innerHTML = '';
-    var top = await sb.from('leaderboard').select('user_id, display_name, points').eq('mode', mode).order('points', { ascending: false }).limit(mode === 'train' || mode === 'plane' ? 3 : 10);
+    var top = await sb.from('leaderboard').select('user_id, display_name, points').eq('mode', mode).order('points', { ascending: false }).limit(10);
     (top.data || []).forEach(function (r, i) {
       tb.appendChild(rij([[String(i + 1)], [r.display_name + (r.user_id === mij ? ' (jij)' : '')], [getal(r.points), 'num']], r.user_id === mij ? 'ik' : ''));
     });
@@ -185,7 +186,7 @@
 
     // claims (nog geldig)
     var nu = new Date().toISOString();
-    var cl = await sb.from('claims').select('mode, scope, expires_at').eq('user_id', mij).gt('expires_at', nu).order('expires_at').limit(1000);
+    var cl = await sb.from('claims').select('mode, scope, expires_at').eq('user_id', mij).in('mode', Object.keys(NAAM)).gt('expires_at', nu).order('expires_at').limit(1000);
     var tel = {}; (cl.data || []).forEach(function (c) { var k = c.scope === '00000000-0000-0000-0000-000000000000' ? c.mode : c.mode + '|groep'; tel[k] = (tel[k] || 0) + 1; });
     var ct = $('claims'); ct.innerHTML = '';
     var keys = Object.keys(tel);
@@ -202,7 +203,7 @@
       : '';
 
     // laatste routes
-    var rt = await sb.from('rides').select('mode, started_at, distance_m, total_points, group_id').eq('user_id', mij).order('started_at', { ascending: false }).limit(30);
+    var rt = await sb.from('rides').select('mode, started_at, distance_m, total_points, group_id').eq('user_id', mij).in('mode', Object.keys(NAAM)).order('started_at', { ascending: false }).limit(30);
     var tb = $('routes'); tb.innerHTML = '';
     (rt.data || []).forEach(function (r) {
       tb.appendChild(rij([
