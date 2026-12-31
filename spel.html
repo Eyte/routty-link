@@ -115,6 +115,7 @@
   }
 
   function doelTekst(d) {
+    if (d.doel && d.doel.type === 'jacht') return 'Jacht: elk team jaagt op het volgende. ' + (d.doel.geraakt === 'levens' ? 'Het laatste team dat overblijft, wint.' : 'De meeste treffers wint.');
     if (d.soort === 'tijd' || !d.doel || !d.doel.type) return 'Tijdspel: wie de meeste credits haalt, wint.';
     var o = d.doel;
     if (o.type === 'tocht') return 'Opdracht: als eerste van ' + (o.a_naam || 'A') + ' naar ' + (o.b_naam || 'B') + ', over aaneengesloten verbindingen.';
@@ -215,12 +216,13 @@
         return Object.assign({}, p, { credits: s.credits, claims: s.claims, schatten: s.schatten, punten: Object.keys(s.punten).length });
       });
     }
+    var jacht = !!(data.doel && data.doel.type === 'jacht');
     lijst.sort(function (a, b) {
       if (opEinde && a.partij === data.winnaar) return -1;
       if (opEinde && b.partij === data.winnaar) return 1;
-      return b.credits - a.credits;
+      return jacht ? (b.jacht_score || 0) - (a.jacht_score || 0) : b.credits - a.credits;
     });
-    var doel = data.doel && data.doel.type && data.doel.type !== 'tocht' ? data.doel : null;
+    var doel = data.doel && data.doel.type && data.doel.type !== 'tocht' && !jacht ? data.doel : null;
     lijst.forEach(function (p, i) {
       var tr = document.createElement('tr');
       if (opEinde && p.partij === data.winnaar) tr.className = 'win';
@@ -230,6 +232,9 @@
       n.style.color = kleurVan(p.partij);
       if (p.partij.indexOf('team:') === 0 && p.leden && p.leden.length) {
         var l = document.createElement('div'); l.className = 'muted'; l.textContent = p.leden.join(', '); n.appendChild(l);
+      }
+      if (jacht) {
+        var h = document.createElement('div'); h.textContent = '🎯 ' + (p.treffers || 0) + ' treffers · 💥 ' + (p.geraakt || 0) + ' keer geraakt'; n.appendChild(h);
       }
       if (doel) {
         var v = Math.min(1, (p[doel.type] || 0) / Math.max(1, doel.aantal));
