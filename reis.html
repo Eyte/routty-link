@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Routty Journey</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root { --accent: #00695c; --dark: #004d40; --bg: #eef5f3; --muted: #5b6b68; --lijn: #dbe7e4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: #222; line-height: 1.5; }
+  header { background: var(--dark); color: #fff; padding: 16px; }
+  header h1 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+  header p { margin: 2px 0 0; color: #b2dfdb; font-size: 14px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  main { padding: 12px 16px 32px; }
+  .card { background: #fff; border-radius: 18px; padding: 16px; margin: 0 0 14px; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
+  h2 { margin: 0; font-size: 18px; color: var(--dark); }
+  .muted { color: var(--muted); font-size: 14px; margin: 0; }
+  #kaart { height: 52vh; min-height: 300px; border-radius: 14px; overflow: hidden; margin-top: 10px; }
+  .tekst { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; }
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+  .fotos button { border: 0; padding: 0; background: var(--lijn); border-radius: 12px; overflow: hidden; aspect-ratio: 1; cursor: pointer; }
+  .fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  dialog { border: 0; padding: 0; background: #000; width: 100vw; height: 100dvh; max-width: none; max-height: none; }
+  dialog img { width: 100%; height: 100%; object-fit: contain; }
+  dialog button { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 0 16px 28px; }
+  footer a { color: inherit; }
+  .leeg { padding: 40px 16px; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1 id="titel">🧳 Routty Journey</h1><p id="sub"></p></div></header>
+<main class="wrap">
+  <section class="card leeg" id="geen" hidden><h2 data-t="geen"></h2><p class="muted" data-t="geen2"></p></section>
+  <section class="card" id="kaartvak" hidden><p id="waar" style="margin:0;font-weight:700"></p><p class="muted" id="waar2"></p><div id="kaart"></div></section>
+  <div id="dagen"></div>
+  <p class="muted" id="melding" role="status"></p>
+</main>
+<footer><span data-t="voet"></span> <a href="privacy.html" data-t="privacy"></a></footer>
+<dialog id="groot"><img alt=""><button aria-label="✕">✕</button></dialog>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+  // Dezelfde openbare sleutel als in de app: zonder geldige geheime code geeft de database niets.
+  var URL_ = 'https://haagcdpvtecquawsfzjg.supabase.co', SLEUTEL = 'sb_publishable_BHfsvJTiHGfXGi_MWXkCkA_Fflfg5_k';
+  var TEKSTEN = {
+    nl: { geen: 'Deze reis is niet (meer) te bekijken', geen2: 'De link klopt niet, werd ingetrokken of is vervallen.', van: 'De reis van {n}', nu: 'Hier om {t}', gedaan: 'De reis is afgelopen.', pauze: 'Het delen van de plaats staat even op pauze.', onbekend: 'Nog geen plaats bekend.', weg: 'De afgelegde weg', dag: 'Dag {n}', nogniets: 'Er is nog geen dagverslag gedeeld.', fout: 'Geen verbinding. We proberen het zo opnieuw.', voet: 'Gedeeld met Routty. Deze link is persoonlijk: geef hem niet door.', privacy: 'Privacy', foto: 'Foto', kaart: 'De kaart kan hier niet getoond worden.' },
+    en: { geen: 'This trip is not available (any more)', geen2: 'The link is wrong, was withdrawn or has expired.', van: 'Trip by {n}', nu: 'Here at {t}', gedaan: 'The trip has ended.', pauze: 'Location sharing is paused for now.', onbekend: 'No place known yet.', weg: 'The track so far', dag: 'Day {n}', nogniets: 'No daily report has been shared yet.', fout: 'No connection. We will try again shortly.', voet: 'Shared with Routty. This link is personal: please do not pass it on.', privacy: 'Privacy', foto: 'Photo', kaart: 'The map cannot be shown here.' },
+    fr: { geen: "Ce voyage n'est pas (ou plus) visible", geen2: 'Le lien est incorrect, a été retiré ou a expiré.', van: 'Le voyage de {n}', nu: 'Ici à {t}', gedaan: 'Le voyage est terminé.', pauze: 'Le partage de position est en pause.', onbekend: 'Pas encore de position connue.', weg: 'Le parcours effectué', dag: 'Jour {n}', nogniets: "Aucun récit du jour n'a encore été partagé.", fout: 'Pas de connexion. Nouvel essai dans un instant.', voet: 'Partagé avec Routty. Ce lien est personnel : ne le transmets pas.', privacy: 'Confidentialité', foto: 'Photo', kaart: 'La carte ne peut pas être affichée ici.' },
+    de: { geen: 'Diese Reise ist nicht (mehr) zu sehen', geen2: 'Der Link stimmt nicht, wurde zurückgezogen oder ist abgelaufen.', van: 'Die Reise von {n}', nu: 'Hier um {t}', gedaan: 'Die Reise ist beendet.', pauze: 'Das Teilen des Ortes ist gerade pausiert.', onbekend: 'Noch kein Ort bekannt.', weg: 'Der zurückgelegte Weg', dag: 'Tag {n}', nogniets: 'Es wurde noch kein Tagesbericht geteilt.', fout: 'Keine Verbindung. Wir versuchen es gleich noch einmal.', voet: 'Geteilt mit Routty. Dieser Link ist persönlich: bitte nicht weitergeben.', privacy: 'Datenschutz', foto: 'Foto', kaart: 'Die Karte kann hier nicht angezeigt werden.' },
+    es: { geen: 'Este viaje no se puede ver (ya)', geen2: 'El enlace no es correcto, se ha retirado o ha caducado.', van: 'El viaje de {n}', nu: 'Aquí a las {t}', gedaan: 'El viaje ha terminado.', pauze: 'Compartir la ubicación está en pausa.', onbekend: 'Aún no se conoce el lugar.', weg: 'El recorrido hecho', dag: 'Día {n}', nogniets: 'Aún no se ha compartido ningún relato del día.', fout: 'Sin conexión. Volveremos a intentarlo enseguida.', voet: 'Compartido con Routty. Este enlace es personal: no lo reenvíes.', privacy: 'Privacidad', foto: 'Foto', kaart: 'El mapa no se puede mostrar aquí.' }
+  };
+  var taal = (navigator.language || 'nl').slice(0, 2).toLowerCase(); if (!TEKSTEN[taal]) taal = 'en';
+  function t(k, v) { return TEKSTEN[taal][k].replace(/\{(\w)\}/g, function (_, x) { return v[x]; }); }
+  document.documentElement.lang = taal;
+  document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t); });
+
+  // de code staat na # en gaat dus niet naar de website zelf
+  var code = location.hash.slice(1), data = null, kaart = null, klaar = false, gepast = false, fotos = {}, dagStaat = '';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, klas, tekst) { var e = document.createElement(tag); if (klas) e.className = klas; if (tekst != null) e.textContent = tekst; return e; }
+  function tijd(iso) {
+    var d = new Date(iso), oud = Date.now() - d > 20 * 3600e3;
+    return d.toLocaleString(taal, oud ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+  }
+  async function rpc(naam, p) {
+    var r = await fetch(URL_ + '/rest/v1/rpc/' + naam, { method: 'POST', headers: { apikey: SLEUTEL, 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }
+
+  async function vernieuw() {
+    var opnieuw = 60000;
+    try {
+      var d = /^[a-f0-9]{32}$/.test(code) ? await rpc('reis_volg', { p_code: code }) : null;
+      $('melding').textContent = '';
+      if (!d) { data = null; $('geen').hidden = false; $('kaartvak').hidden = true; $('dagen').textContent = ''; $('titel').textContent = '🧳 Routty Journey'; $('sub').textContent = ''; return; }
+      data = d; $('geen').hidden = true; toon();
+      if (d.einde_at) opnieuw = 600000;
+    } catch (e) { $('melding').textContent = t('fout'); }
+    setTimeout(function wacht() { document.hidden ? document.addEventListener('visibilitychange', vernieuw, { once: true }) : vernieuw(); }, opnieuw);
+  }
+
+  function toon() {
+    $('titel').textContent = '🧳 ' + data.naam; document.title = data.naam + ' · Routty';
+    $('sub').textContent = data.speler ? t('van', { n: data.speler }) : '';
+    var metPlaats = data.mag.locatie || data.mag.weg;
+    $('kaartvak').hidden = !metPlaats || (!!data.einde_at && !data.mag.weg);
+    if (metPlaats) {
+      $('waar').textContent = data.einde_at ? t('gedaan') : data.pauze ? t('pauze') : data.plaats ? '📍 ' + t('nu', { t: tijd(data.plaats.at) }) : t('onbekend');
+      $('waar2').textContent = data.mag.weg && data.weg.length ? t('weg') : '';
+      if (!$('kaartvak').hidden) teken();
+    }
+    dagen();
+  }
+
+  function dagen() {
+    var staat = JSON.stringify(data.dagen); if (staat === dagStaat) return; dagStaat = staat; // niets veranderd: foto's laten staan
+    var vak = $('dagen'); vak.textContent = '';
+    if (!data.dagen) return;
+    if (!data.dagen.length) { var c = el('section', 'card'); c.append(el('p', 'muted', t('nogniets'))); vak.append(c); }
+    data.dagen.slice().reverse().forEach(function (d) {
+      var s = el('section', 'card');
+      s.append(el('h2', '', t('dag', { n: d.nr }) + ' · ' + new Date(d.dag + 'T12:00:00Z').toLocaleDateString(taal, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })));
+      if (d.meter >= 100) s.append(el('p', 'muted', (d.meter / 1000).toLocaleString(taal, { maximumFractionDigits: 1 }) + ' km'));
+      if (d.tekst) s.append(el('p', 'tekst', d.tekst));
+      if (d.fotos.length) {
+        var g = el('div', 'fotos');
+        d.fotos.forEach(function (f) {
+          var k = el('button'); k.type = 'button'; k.setAttribute('aria-label', t('foto') + ' ' + tijd(f.at)); k.dataset.id = f.id; g.append(k); kijker.observe(k);
+          k.onclick = function () { if (fotos[f.id]) { $('groot').querySelector('img').src = fotos[f.id]; $('groot').showModal(); } };
+        });
+        s.append(g);
+      }
+      vak.append(s);
+    });
+  }
+  // foto's pas ophalen als ze in beeld komen
+  var kijker = new IntersectionObserver(function (lijst) {
+    lijst.forEach(async function (x) {
+      if (!x.isIntersecting) return;
+      kijker.unobserve(x.target); var id = x.target.dataset.id;
+      try {
+        if (!fotos[id]) { var b = await rpc('reis_volg_foto', { p_code: code, p_foto: id }); if (!b) return; fotos[id] = 'data:image/jpeg;base64,' + b; }
+        var i = el('img'); i.alt = ''; i.src = fotos[id]; x.target.replaceChildren(i);
+      } catch (e) { setTimeout(function () { kijker.observe(x.target); }, 10000); }
+    });
+  }, { rootMargin: '300px' });
+  $('groot').onclick = function () { $('groot').close(); };
+
+  function geo() {
+    var stukken = [], uit = [];
+    (data.weg || []).forEach(function (p) { if (p[2] || !stukken.length) stukken.push([]); stukken[stukken.length - 1].push([p[0], p[1]]); });
+    stukken.forEach(function (c) { if (c.length > 1) uit.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }); });
+    (data.dagen || []).forEach(function (d) { d.fotos.forEach(function (f) { if (f.lon != null) uit.push({ type: 'Feature', properties: { s: 'foto' }, geometry: { type: 'Point', coordinates: [f.lon, f.lat] } }); }); });
+    if (data.plaats) uit.push({ type: 'Feature', properties: { s: 'nu' }, geometry: { type: 'Point', coordinates: [data.plaats.lon, data.plaats.lat] } });
+    return { type: 'FeatureCollection', features: uit };
+  }
+  function teken() {
+    if (!window.maplibregl) { $('kaart').textContent = t('kaart'); return; }
+    if (!kaart) {
+      try {
+        kaart = new maplibregl.Map({ container: 'kaart', style: 'https://tiles.openfreemap.org/styles/liberty', center: data.plaats ? [data.plaats.lon, data.plaats.lat] : [4.48, 51.03], zoom: 9, attributionControl: { compact: true } });
+      } catch (e) { $('kaart').textContent = t('kaart'); window.maplibregl = null; return; }
+      kaart.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      kaart.on('load', function () {
+        kaart.addSource('reis', { type: 'geojson', data: geo() });
+        kaart.addLayer({ id: 'rand', type: 'line', source: 'reis', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8, 'line-opacity': .8 } });
+        kaart.addLayer({ id: 'weg', type: 'line', source: 'reis', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#00695c', 'line-width': 4.5 } });
+        kaart.addLayer({ id: 'fotos', type: 'circle', source: 'reis', filter: ['==', ['get', 's'], 'foto'], paint: { 'circle-radius': 6, 'circle-color': '#ef6c00', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+        kaart.addLayer({ id: 'nu', type: 'circle', source: 'reis', filter: ['==', ['get', 's'], 'nu'], paint: { 'circle-radius': 9, 'circle-color': '#1565c0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+        klaar = true; kaart.resize(); teken();
+      });
+      return;
+    }
+    if (!klaar) return;
+    var g = geo(); kaart.getSource('reis').setData(g);
+    if (gepast || !g.features.length) return;
+    var b = new maplibregl.LngLatBounds();
+    g.features.forEach(function (f) { f.geometry.type === 'Point' ? b.extend(f.geometry.coordinates) : f.geometry.coordinates.forEach(function (c) { b.extend(c); }); });
+    kaart.fitBounds(b, { padding: 40, maxZoom: 13, duration: 0 }); gepast = true;
+  }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  vernieuw();
+</script>
+</body>
+</html>
