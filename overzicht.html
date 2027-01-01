@@ -70,7 +70,7 @@
     </section>
 
     <section class="card">
-      <div class="rij"><h2>Ranglijst</h2><select id="lijstMode"></select></div>
+      <div class="rij"><h2>Ranglijst deze maand</h2><select id="lijstMode"></select></div>
       <table><thead><tr><th>#</th><th>Speler</th><th class="num">Credits</th></tr></thead><tbody id="lijst"></tbody></table>
     </section>
 
@@ -128,9 +128,9 @@
   async function ranglijst() {
     var mode = $('lijstMode').value;
     var tb = $('lijst'); tb.innerHTML = '';
-    var top = await sb.from('leaderboard').select('user_id, display_name, points').eq('mode', mode).order('points', { ascending: false }).limit(10);
-    (top.data || []).forEach(function (r, i) {
-      tb.appendChild(rij([[String(i + 1)], [r.display_name + (r.user_id === mij ? ' (jij)' : '')], [getal(r.points), 'num']], r.user_id === mij ? 'ik' : ''));
+    var top = await sb.rpc('ranglijst_maand', { p_mode: mode });
+    (top.data || []).forEach(function (r) {
+      tb.appendChild(rij([[String(r.plaats)], [r.naam + (r.user_id === mij ? ' (jij)' : '')], [getal(r.punten), 'num']], r.user_id === mij ? 'ik' : ''));
     });
     if (!(top.data || []).length) tb.appendChild(rij([[''], ['Nog niemand op de ranglijst.'], ['']]));
   }
