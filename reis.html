@@ -106,7 +106,9 @@
     if (!data.dagen.length) { var c = el('section', 'card'); c.append(el('p', 'muted', t('nogniets'))); vak.append(c); }
     data.dagen.slice().reverse().forEach(function (d) {
       var s = el('section', 'card');
-      s.append(el('h2', '', t('dag', { n: d.nr }) + ' · ' + new Date(d.dag + 'T12:00:00Z').toLocaleDateString(taal, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })));
+      var h = el('h2', '', t('dag', { n: d.nr }) + ' · ' + new Date(d.dag + 'T12:00:00Z').toLocaleDateString(taal, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }));
+      if (data.mag.weg) { var b = el('span'); b.style.cssText = 'display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.45em;background:' + dagKleur(d.nr); h.prepend(b); }
+      s.append(h);
       if (d.meter >= 100) s.append(el('p', 'muted', (d.meter / 1000).toLocaleString(taal, { maximumFractionDigits: 1 }) + ' km'));
       if (d.tekst) s.append(el('p', 'tekst', d.tekst));
       if (d.fotos.length) {
@@ -133,10 +135,26 @@
   }, { rootMargin: '300px' });
   $('groot').onclick = function () { $('groot').close(); };
 
+  // dezelfde kleuren als in de app (DAGKLEUREN in src/game/reis.ts)
+  var KLEUREN = ['#00695c', '#d84315', '#1565c0', '#8e24aa', '#8d6e00', '#c2185b', '#4e342e'];
+  function dagKleur(nr) { return KLEUREN[(Math.max(1, nr) - 1) % KLEUREN.length]; }
   function geo() {
-    var stukken = [], uit = [];
-    (data.weg || []).forEach(function (p) { if (p[2] || !stukken.length) stukken.push([]); stukken[stukken.length - 1].push([p[0], p[1]]); });
-    stukken.forEach(function (c) { if (c.length > 1) uit.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }); });
+    var stukken = [], uit = [], vorig = null, langst = {};
+    (data.weg || []).forEach(function (p) {
+      var nr = p[3] || 1;
+      if (p[2] || !vorig) stukken.push({ nr: nr, c: [] });
+      else if (vorig.nr !== nr) stukken.push({ nr: nr, c: [vorig.c] }); // een nieuwe dag sluit aan op de vorige
+      stukken[stukken.length - 1].c.push([p[0], p[1]]);
+      vorig = { nr: nr, c: [p[0], p[1]] };
+    });
+    stukken = stukken.filter(function (x) { return x.c.length > 1; });
+    stukken.forEach(function (x) {
+      uit.push({ type: 'Feature', properties: { kleur: dagKleur(x.nr) }, geometry: { type: 'LineString', coordinates: x.c } });
+      if (!langst[x.nr] || x.c.length > langst[x.nr].length) langst[x.nr] = x.c;
+    });
+    // het nummer van de dag, halverwege (enkel bij meer dan een dag)
+    var nrs = Object.keys(langst);
+    if (nrs.length > 1) nrs.forEach(function (n) { var c = langst[n]; uit.push({ type: 'Feature', properties: { s: 'dag', nr: n, kleur: dagKleur(+n) }, geometry: { type: 'Point', coordinates: c[Math.floor(c.length / 2)] } }); });
     (data.dagen || []).forEach(function (d) { d.fotos.forEach(function (f) { if (f.lon != null) uit.push({ type: 'Feature', properties: { s: 'foto' }, geometry: { type: 'Point', coordinates: [f.lon, f.lat] } }); }); });
     if (data.plaats) uit.push({ type: 'Feature', properties: { s: 'nu' }, geometry: { type: 'Point', coordinates: [data.plaats.lon, data.plaats.lat] } });
     return { type: 'FeatureCollection', features: uit };
@@ -151,8 +169,10 @@
       kaart.on('load', function () {
         kaart.addSource('reis', { type: 'geojson', data: geo() });
         kaart.addLayer({ id: 'rand', type: 'line', source: 'reis', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8, 'line-opacity': .8 } });
-        kaart.addLayer({ id: 'weg', type: 'line', source: 'reis', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#00695c', 'line-width': 4.5 } });
+        kaart.addLayer({ id: 'weg', type: 'line', source: 'reis', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'kleur'], 'line-width': 4.5 } });
         kaart.addLayer({ id: 'fotos', type: 'circle', source: 'reis', filter: ['==', ['get', 's'], 'foto'], paint: { 'circle-radius': 6, 'circle-color': '#ef6c00', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+        kaart.addLayer({ id: 'dag', type: 'circle', source: 'reis', filter: ['==', ['get', 's'], 'dag'], paint: { 'circle-radius': 12, 'circle-color': ['get', 'kleur'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
+        kaart.addLayer({ id: 'dagnr', type: 'symbol', source: 'reis', filter: ['==', ['get', 's'], 'dag'], layout: { 'text-field': ['get', 'nr'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#fff' } });
         kaart.addLayer({ id: 'nu', type: 'circle', source: 'reis', filter: ['==', ['get', 's'], 'nu'], paint: { 'circle-radius': 9, 'circle-color': '#1565c0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
         klaar = true; kaart.resize(); teken();
       });
